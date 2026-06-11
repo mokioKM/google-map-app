@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>店舗HP自動生成ツール</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Helvetica Neue', Arial, sans-serif;
+    background: #0f0f0f;
+    color: #f0f0f0;
+    min-height: 100vh;
+  }
+
+  .app {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 40px 20px;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+    color: #fff;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #888;
+    margin-bottom: 36px;
+  }
+
+  .step {
+    background: #1a1a1a;
+    border: 1px solid #2a2a2a;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+  .step-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #ff6b35;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .step h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 14px;
+    color: #fff;
+  }
+
+  input[type="text"], input[type="password"], textarea {
+    width: 100%;
+    background: #111;
+    border: 1px solid #333;
+    border-radius: 8px;
+    padding: 12px 14px;
+    color: #f0f0f0;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  input:focus, textarea:focus {
+    border-color: #ff6b35;
+  }
+  textarea { resize: vertical; min-height: 80px; }
+
+  .row { display: flex; gap: 10px; margin-bottom: 12px; }
+  .row input { flex: 1; }
+
+  button {
+    background: #ff6b35;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 13px 28px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 0.04em;
+  }
+  button:hover { background: #ff8555; }
+  button:active { transform: scale(0.98); }
+  button:disabled { background: #444; cursor: not-allowed; }
+
+  .btn-secondary {
+    background: #2a2a2a;
+    color: #ccc;
+    border: 1px solid #333;
+  }
+  .btn-secondary:hover { background: #333; }
+
+  .status {
+    font-size: 13px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-top: 12px;
+  }
+  .status.loading { background: #1e2a3a; color: #7ab8f5; }
+  .status.success { background: #1a2e1a; color: #6fcf6f; }
+  .status.error { background: #2e1a1a; color: #f57070; }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 500px) { .info-grid { grid-template-columns: 1fr; } }
+
+  .info-item {
+    background: #111;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .info-item label {
+    display: block;
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 4px;
+    letter-spacing: 0.08em;
+  }
+  .info-item span {
+    font-size: 13px;
+    color: #eee;
+    word-break: break-all;
+  }
+
+  .photos-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .photos-grid img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid #2a2a2a;
+  }
+
+  .reviews-list { margin: 10px 0; }
+  .review-item {
+    background: #111;
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+  }
+  .review-author { font-size: 12px; font-weight: 700; color: #ff6b35; }
+  .review-rating { font-size: 11px; color: #f5c842; margin: 2px 0; }
+  .review-text { font-size: 12px; color: #ccc; line-height: 1.5; }
+
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  #preview-container {
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-top: 20px;
+    border: 1px solid #2a2a2a;
+  }
+  #preview-frame {
+    width: 100%;
+    height: 600px;
+    border: none;
+    display: block;
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #ffffff44;
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .tag {
+    display: inline-block;
+    background: #2a2a2a;
+    color: #aaa;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin: 2px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>🏪 店舗HP 自動生成ツール</h1>
+  <p class="subtitle">Google Places API で店舗情報を取得 → AI がホームページを自動生成</p>
+
+  <!-- STEP 1: API Key -->
+  <div class="step">
+    <div class="step-label">Step 1</div>
+    <h2>Google Places API キー</h2>
+    <input type="password" id="api-key" placeholder="AIza..." value="">
+    <div style="font-size:12px;color:#666;margin-top:6px;">入力したキーはこのブラウザ内のみで使用されます</div>
+  </div>
+
+  <!-- STEP 2: Search -->
+  <div class="step">
+    <div class="step-label">Step 2</div>
+    <h2>店舗を検索</h2>
+    <div class="row">
+      <input type="text" id="shop-name" placeholder="店名（例：酎ハイBar想）">
+      <input type="text" id="shop-area" placeholder="エリア（例：大阪 江坂）">
+    </div>
+    <button id="search-btn" onclick="searchShop()">🔍 店舗情報を取得</button>
+    <div id="search-status"></div>
+  </div>
+
+  <!-- STEP 3: Info Preview -->
+  <div class="step" id="info-section" style="display:none">
+    <div class="step-label">Step 3</div>
+    <h2>取得した店舗情報</h2>
+    <div id="info-display"></div>
+    <div id="photos-display"></div>
+    <div id="reviews-display"></div>
+
+    <div style="margin-top:16px;">
+      <div style="font-size:12px;color:#888;margin-bottom:8px;">追加でアピールしたいことがあれば（任意）</div>
+      <textarea id="extra-info" placeholder="例：創業20年、常連客が多い、酎ハイの種類が50種類以上、etc."></textarea>
+    </div>
+
+    <div class="actions">
+      <button onclick="generateHP()">✨ ホームページを生成</button>
+      <button class="btn-secondary" onclick="resetSearch()">← 検索に戻る</button>
+    </div>
+    <div id="generate-status"></div>
+  </div>
+
+  <!-- STEP 4: Preview -->
+  <div id="preview-section" style="display:none">
+    <div class="step">
+      <div class="step-label">Step 4</div>
+      <h2>生成されたホームページ</h2>
+      <div class="actions">
+        <button onclick="downloadHP()">💾 HTMLをダウンロード</button>
+        <button class="btn-secondary" onclick="regenerateHP()">🔄 再生成</button>
+      </div>
+    </div>
+    <div id="preview-container">
+      <iframe id="preview-frame"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+let shopData = null;
+let photoUrls = [];
+let generatedHTML = '';
+
+const ANTHROPIC_API = 'https://api.anthropic.com/v1/messages';
+
+function getApiKey() {
+  return document.getElementById('api-key').value.trim();
+}
+
+function setStatus(elId, msg, type) {
+  const el = document.getElementById(elId);
+  el.innerHTML = msg;
+  el.className = 'status ' + type;
+  el.style.display = msg ? 'block' : 'none';
+}
+
+async function searchShop() {
+  const apiKey = getApiKey();
+  const shopName = document.getElementById('shop-name').value.trim();
+  const shopArea = document.getElementById('shop-area').value.trim();
+
+  if (!apiKey) return setStatus('search-status', '⚠️ APIキーを入力してください', 'error');
+  if (!shopName) return setStatus('search-status', '⚠️ 店名を入力してください', 'error');
+
+  const btn = document.getElementById('search-btn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>取得中...';
+  setStatus('search-status', '<span class="spinner"></span>Google Places APIに問い合わせ中...', 'loading');
+
+  try {
+    const query = shopArea ? `${shopName} ${shopArea}` : shopName;
+
+    // Text Search
+    const searchRes = await fetch(
+      `https://places.googleapis.com/v1/places:searchText`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.regularOpeningHours,places.nationalPhoneNumber,places.websiteUri,places.types,places.priceLevel,places.editorialSummary,places.reviews,places.photos'
+        },
+        body: JSON.stringify({ textQuery: query, languageCode: 'ja' })
+      }
+    );
+
+    const searchData = await searchRes.json();
+
+    if (!searchData.places || searchData.places.length === 0) {
+      throw new Error('店舗が見つかりませんでした。店名やエリアを変えて試してください。');
+    }
+
+    shopData = searchData.places[0];
+
+    // 写真URL取得
+    photoUrls = [];
+    if (shopData.photos && shopData.photos.length > 0) {
+      const photoLimit = Math.min(shopData.photos.length, 6);
+      for (let i = 0; i < photoLimit; i++) {
+        const photoName = shopData.photos[i].name;
+        const url = `https://places.googleapis.com/v1/${photoName}/media?maxHeightPx=800&key=${apiKey}`;
+        photoUrls.push(url);
+      }
+    }
+
+    displayShopInfo();
+    setStatus('search-status', '', '');
+
+  } catch (err) {
+    setStatus('search-status', `❌ ${err.message}`, 'error');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '🔍 店舗情報を取得';
+  }
+}
+
+function displayShopInfo() {
+  const d = shopData;
+  const infoSection = document.getElementById('info-section');
+  const infoDisplay = document.getElementById('info-display');
+
+  const hours = d.regularOpeningHours?.weekdayDescriptions?.join('<br>') || '不明';
+  const rating = d.rating ? `⭐ ${d.rating}（${d.userRatingCount}件）` : '不明';
+  const types = (d.types || []).slice(0, 4).join(', ');
+
+  infoDisplay.innerHTML = `
+    <div class="info-grid">
+      <div class="info-item" style="grid-column:1/-1">
+        <label>店名</label>
+        <span style="font-size:18px;font-weight:700;color:#ff6b35">${d.displayName?.text || '不明'}</span>
+      </div>
+      <div class="info-item">
+        <label>住所</label>
+        <span>${d.formattedAddress || '不明'}</span>
+      </div>
+      <div class="info-item">
+        <label>電話番号</label>
+        <span>${d.nationalPhoneNumber || '不明'}</span>
+      </div>
+      <div class="info-item">
+        <label>評価</label>
+        <span>${rating}</span>
+      </div>
+      <div class="info-item">
+        <label>価格帯</label>
+        <span>${getPriceLabel(d.priceLevel)}</span>
+      </div>
+      <div class="info-item" style="grid-column:1/-1">
+        <label>営業時間</label>
+        <span style="font-size:12px;line-height:1.8">${hours}</span>
+      </div>
+      ${d.editorialSummary ? `
+      <div class="info-item" style="grid-column:1/-1">
+        <label>概要</label>
+        <span>${d.editorialSummary.text}</span>
+      </div>` : ''}
+    </div>
+  `;
+
+  // 写真
+  const photosDisplay = document.getElementById('photos-display');
+  if (photoUrls.length > 0) {
+    photosDisplay.innerHTML = `
+      <div style="font-size:12px;color:#888;margin:10px 0 6px">取得した写真（${photoUrls.length}枚）</div>
+      <div class="photos-grid">
+        ${photoUrls.map(url => `<img src="${url}" alt="店舗写真" onerror="this.style.display='none'">`).join('')}
+      </div>
+    `;
+  } else {
+    photosDisplay.innerHTML = '<div style="font-size:12px;color:#666;margin:8px 0">写真なし</div>';
+  }
+
+  // 口コミ
+  const reviewsDisplay = document.getElementById('reviews-display');
+  if (d.reviews && d.reviews.length > 0) {
+    const reviewsHtml = d.reviews.slice(0, 3).map(r => `
+      <div class="review-item">
+        <div class="review-author">${r.authorAttribution?.displayName || '匿名'}</div>
+        <div class="review-rating">${'★'.repeat(r.rating)}${'☆'.repeat(5 - r.rating)} ${r.rating}/5</div>
+        <div class="review-text">${r.text?.text?.slice(0, 150) || ''}${(r.text?.text?.length > 150) ? '...' : ''}</div>
+      </div>
+    `).join('');
+    reviewsDisplay.innerHTML = `
+      <div style="font-size:12px;color:#888;margin:10px 0 6px">口コミ（上位3件）</div>
+      <div class="reviews-list">${reviewsHtml}</div>
+    `;
+  }
+
+  infoSection.style.display = 'block';
+}
+
+function getPriceLabel(level) {
+  const map = { PRICE_LEVEL_FREE: '無料', PRICE_LEVEL_INEXPENSIVE: '¥', PRICE_LEVEL_MODERATE: '¥¥', PRICE_LEVEL_EXPENSIVE: '¥¥¥', PRICE_LEVEL_VERY_EXPENSIVE: '¥¥¥¥' };
+  return map[level] || '不明';
+}
+
+async function generateHP() {
+  const extraInfo = document.getElementById('extra-info').value.trim();
+  setStatus('generate-status', '<span class="spinner"></span>AIがホームページを生成中... (30〜60秒かかります)', 'loading');
+  document.querySelector('#info-section .actions button').disabled = true;
+
+  const d = shopData;
+  const hours = d.regularOpeningHours?.weekdayDescriptions?.join('\n') || '不明';
+  const reviews = (d.reviews || []).slice(0, 3).map(r =>
+    `・${r.authorAttribution?.displayName}（★${r.rating}）：${r.text?.text?.slice(0, 100)}`
+  ).join('\n');
+
+  const prompt = `
+以下の店舗情報をもとに、プロ品質のホームページHTMLを1ファイルで作成してください。
+
+【店舗情報】
+店名：${d.displayName?.text}
+住所：${d.formattedAddress}
+電話：${d.nationalPhoneNumber || 'なし'}
+評価：${d.rating}点（${d.userRatingCount}件）
+営業時間：
+${hours}
+概要：${d.editorialSummary?.text || 'なし'}
+価格帯：${getPriceLabel(d.priceLevel)}
+${extraInfo ? `追加情報：${extraInfo}` : ''}
+
+【お客様の声（実際の口コミ）】
+${reviews || 'なし'}
+
+【写真URL（imgタグのsrcに使用）】
+${photoUrls.slice(0, 4).join('\n')}
+
+【要件】
+- HTML/CSS/JSを1ファイルにまとめる
+- モバイル対応（レスポンシブ）
+- セクション構成：ヒーロー、特徴/こだわり、メニュー（推測で）、お客様の声（口コミを使用）、アクセス、営業時間・お問い合わせ
+- デザイン：酎ハイBarにふさわしい雰囲気（昭和レトロ感と大人の夜の雰囲気を融合、深みのある色使い）
+- 写真URLが提供されていればhero背景やギャラリーに使用
+- GoogleマップのiframeはURLパラメータ方式で店名住所から埋め込む
+- 日本語で
+- コードのみ出力（説明文不要）
+`;
+
+  try {
+    const res = await fetch(ANTHROPIC_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 8000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+    let html = data.content?.[0]?.text || '';
+
+    // Markdownコードブロックを除去
+    html = html.replace(/```html\n?/gi, '').replace(/```\n?/g, '').trim();
+
+    generatedHTML = html;
+
+    // プレビュー表示
+    const frame = document.getElementById('preview-frame');
+    frame.srcdoc = html;
+    document.getElementById('preview-section').style.display = 'block';
+    document.getElementById('preview-section').scrollIntoView({ behavior: 'smooth' });
+
+    setStatus('generate-status', '✅ 生成完了！', 'success');
+
+  } catch (err) {
+    setStatus('generate-status', `❌ エラー：${err.message}`, 'error');
+  } finally {
+    document.querySelector('#info-section .actions button').disabled = false;
+  }
+}
+
+function downloadHP() {
+  if (!generatedHTML) return;
+  const shopName = shopData?.displayName?.text || 'shop';
+  const blob = new Blob([generatedHTML], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${shopName}_homepage.html`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function regenerateHP() {
+  document.getElementById('preview-section').style.display = 'none';
+  generateHP();
+}
+
+function resetSearch() {
+  document.getElementById('info-section').style.display = 'none';
+  document.getElementById('preview-section').style.display = 'none';
+  shopData = null;
+  photoUrls = [];
+  generatedHTML = '';
+}
+
+// APIキーを自動セット
+document.getElementById('api-key').value = 'AIzaSyBWtXvQo3mBwJTnIdLzH8ASbFekaeNl-k8';
+</script>
+</body>
+</html>
